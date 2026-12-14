@@ -634,12 +634,12 @@ function syncView(){
  const user=account()
  show(`<h1>Private sync</h1><section class="panel tutor"><p role=status id=syncInfo>${esc(cloudMessage)}</p>
  <p>On this device · ${counts(db)}</p>
- ${user?`<p>${esc(user.email)}</p><button class=primary onclick="reconcile()">Sync now</button> <button onclick="disconnect()">Sign out</button><p>Signing out keeps this device’s local study records.</p>`:
+ ${user?`<p>${esc(user.email)}</p><button class=primary onclick="reconcile()">Sync now</button> <button onclick="disconnect()">Sign out</button> <button onclick="revokeSessions()">Sign out all sessions</button><p>Signing out keeps this device’s local study records.</p>`:
  `<p>Start on the PC with your existing records, then sign in with the same account on your iPhone. Signing in merges this browser’s records with your private Supabase account, including your answers, journal, tutor link and ALEKS entries.</p>
- <form id=credentials onsubmit="event.preventDefault();connectCloud(event.submitter?.value==='signup')">
+ <form id=credentials onsubmit="event.preventDefault();event.submitter?.value==='revoke'?revokeSessions():connectCloud(event.submitter?.value==='signup')">
  <label>Email <input id=cloudEmail autocomplete=username type=email required></label>
  <label>Password <input id=cloudPassword autocomplete=current-password type=password minlength=8 required></label>
- <button class=primary value=login>Sign in and sync</button> <button value=signup>Create account</button></form>`}
+ <button class=primary value=login>Sign in and sync</button> <button value=signup>Create account</button><p><button value=revoke>Sign out all sessions</button></p><small>Use your email and password to revoke sessions on every device without uploading progress.</small></form>`}
  <p><small>Use a personal device. Records stay available locally. Sync resumes when the site is open and online.</small></p>
  <button onclick="downloadProgress()">Download local backup</button></section><button onclick="home()">Back to today</button>`)
 }
@@ -670,6 +670,25 @@ async function connectCloud(signup){
  }catch(e){statusText(e.code===429?'Please wait before trying again.':'Could not connect. Check your email, password, email confirmation and connection.')}
  finally{busy=false}
  if(success){syncView();reconcile()}
+}
+async function revokeSessions(){
+ if(busy||!confirm('Sign out on every device, including this one? Your local study records will stay here.'))return
+ busy=true
+ try{
+ let token=account()?.token
+ if(!token){
+ const data=await api('/auth/v1/token?grant_type=password','POST',{email:$('cloudEmail').value.trim(),password:$('cloudPassword').value})
+ token=data.access_token
+ $('credentials').reset()
+ }
+ if(!token)throw Error()
+ const response=await fetch(backend+'/auth/v1/logout?scope=global',{method:'POST',headers:{apikey:publicKey,Authorization:'Bearer '+token},redirect:'error',referrerPolicy:'no-referrer'})
+ if(!response.ok)throw Error()
+ localStorage.removeItem(syncKey)
+ statusText('All sessions signed out. Existing access tokens can still work until they expire. Local progress is unchanged.')
+ syncView()
+ }catch{statusText('Could not verify sign-out. Check your connection and credentials, then retry.')}
+ finally{busy=false}
 }
 function disconnect(){
  const user=account()
