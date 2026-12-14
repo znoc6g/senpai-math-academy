@@ -104,7 +104,7 @@ const first=Date.UTC(2026,11,14)/86400000,last=first+25
 let db={log:[],hours:2,aleks:null}
 function warn(){ $('warning').textContent='Local storage unavailable or damaged. Changes may be lost on reload.' }
 try{let v=JSON.parse(localStorage.getItem(key));if(v&&Array.isArray(v.log)&&v.log.every(x=>x&&all.includes(x.i)&&typeof x.q==='string')&&(v.aleks===null||Number.isFinite(v.aleks))&&Number.isFinite(v.hours)&&v.hours>=0&&v.hours<=24)db=v;else if(v)warn()}catch{warn()}
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{warn()}}
+function save(){try{localStorage.setItem(key,JSON.stringify(db));queueSync()}catch{warn()}}
 function state(i,d=day()){
  let rows=db.log.filter(x=>x.i===i),recent=rows.filter(x=>!x.h&&!x.test).slice(-10),n=recent.length,c=recent.filter(x=>x.ok).length
  let pass=n===10&&c>=9, lastRow=rows.at(-1)||{},due=lastRow.due,master=pass&&!!lastRow.master&&d<due
@@ -113,8 +113,8 @@ function state(i,d=day()){
  let recurring=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]
  return {i,n,c,pass,due,master,ready:pass&&due<=d,points:master?100:Math.min(90,c*9),errors:errors.length,issue:counts[recurring]>=2?recurring:'',stage:lastRow.stage||0}
 }
-function record(i,q,ok,h,test,d=day(),submitted,replay=false){
- let prev=state(i,d),row={submitted,sessionId,expected:q.a,i,q:q.q,kind:q.kind,d,ok,h,test,due:prev.due,master:prev.master,stage:prev.stage}
+function record(i,q,ok,h,test,d=day(),submitted,replay=false,at=Date.now()){
+ let prev=state(i,d),row={at,submitted,sessionId,expected:q.a,i,q:q.q,kind:q.kind,d,ok,h,test,due:prev.due,master:prev.master,stage:prev.stage}
  db.log.push(row)
  if(!state(i,d).pass){row.master=false;row.stage=0;row.due=null}
  else if(!prev.pass)row.due=d+1
@@ -164,7 +164,7 @@ const steps=a=>'<ol>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ol>'
 
 function home(){
  let [i,why,test]=recommend(),p=plan(),weak=all.map(i=>state(i)).filter(x=>x.errors).sort((a,b)=>b.errors-a.errors).slice(0,3)
- show(`${transferPanel()}<div class=row><p class=tag>Winterim · MAT 065</p><p>${Math.max(0,last-day())} days until Jan 8, 2027</p></div>
+ show(`${syncEnabled?'<div class="row" style="margin-bottom:14px"><button onclick="syncView()">Private sync</button><small id=syncState>'+esc(cloudMessage)+'</small></div>':''}${transferPanel()}<div class=row><p class=tag>Winterim · MAT 065</p><p>${Math.max(0,last-day())} days until Jan 8, 2027</p></div>
  <section class=hero><svg viewBox="0 0 300 240" preserveAspectRatio="xMidYMax slice" aria-hidden=true><circle cx="180" cy="100" r="61" fill="#ffce94"/><path fill="#589587" d="M0 229L113 78 250 240H0"/><path fill="#caebdb" d="M84 117L113 78 151 123 120 109 108 119 102 110Z"/><path fill="#36786e" d="M0 240Q140 208 300 86V240"/><path fill="#246056" d="M0 240Q180 124 300 199V240"/></svg>
  <div class=tag>Senpai Coach · ${test?'Retention':'Next lesson'}</div><h1>${name(i)}</h1><p>${why}</p>${test?`<button onclick="begin(${i},true)">Check retention →</button>`:button(i,'Open lesson →')} <button onclick="mix()">Personalized set</button></section>
  <div class=grid><section class=panel><h2>Today’s plan</h2><p><b>${p.status}</b> · ${p.cap} min available</p>
@@ -179,7 +179,7 @@ function home(){
 }
 function rules(){return `<details><summary>How mastery works</summary>Each correct answer among your latest 10 independent practice questions earns 9 points. Hinted answers are excluded. Get at least 9 right out of 10 to advance and schedule a separate check tomorrow. Score 5/5 without hints for 100%. Review after 3, 7 and then every 14 days. When due, mastery pauses until you pass. Retry missed checks the next day. Averages weight each included lesson equally. Previews never earn points.</details>`}
 function settings(){
- show(`<h1>Study plan</h1><form class=panel onsubmit="event.preventDefault();db.hours=+this.hours.value;db.aleks=this.official.value===''?null:+this.official.value;save();home()"><label>Hours available per day <input type=number name=hours min=0 max=24 step=any required value="${db.hours}"></label><label>Official ALEKS progress (%) <input type=number name=official min=0 max=100 step=any value="${db.aleks??''}"></label><button class=primary>Save plan</button></form>
+ show(`<h1>Study plan</h1><form class=panel onsubmit="event.preventDefault();stamp('hours');stamp('aleks');db.hours=+this.hours.value;db.aleks=this.official.value===''?null:+this.official.value;save();home()"><label>Hours available per day <input type=number name=hours min=0 max=24 step=any required value="${db.hours}"></label><label>Official ALEKS progress (%) <input type=number name=official min=0 max=100 step=any value="${db.aleks??''}"></label><button class=primary>Save plan</button></form>
  <section class=panel><h2>Flexible weekly goals</h2>${weeks.map(([dates,title,ids],j)=>`<div class=item>${bar(dates,avg(ids))}${title}.<br><small>${ids.map(name).join(' · ')}</small></div>`).join('')}</section>
  <p>Only January 8, 2027 is a deadline. Weekly bars cover personal skills only. Pace compares earned points with an even spread within each week and checks available hours. Remaining work is divided across all remaining course days including Jan 8.</p><p>Estimate per unfinished lesson: 10 minutes to study plus 2 minutes per missing correct answer, then 10 minutes for retention. Qualified lessons need only the check. Excludes future repeats, waiting periods and official work.</p>`)
 }
@@ -380,7 +380,7 @@ async function copyDraft(){
 function saveTutor(){
  const raw=$('chatURL').value.trim(),link=tutorLink(raw)
  if(raw&&!link){$('linkStatus').textContent='Use your private https://chatgpt.com/c/… conversation address.';return}
- db.tutor=link;save()
+ stamp('tutor');db.tutor=link;save()
  $('chatLink').href=link||'https://chatgpt.com/'
  $('chatLink').textContent=link?'Open tutor chat ↗':'Open ChatGPT ↗'
  $('linkStatus').textContent=link?'Conversation link saved.':'Conversation link cleared.'
@@ -451,11 +451,11 @@ function feedbackPage(tableNumber){
 function addNote(){
  const value=$('note').value.trim()
  if(!value)return
- db.notes=[{value,d:day()},...(db.notes||[])]
+ db.notes=[{value,d:day(),created:Date.now(),id:crypto.randomUUID()},...(db.notes||[])]
  save();$('note').value='';entries()
 }
 function entries(){
- $('entries').innerHTML=(db.notes||[]).map((n,i)=>`<div class=item><small>${date(n.d)}</small><p style="white-space:pre-wrap">${esc(n.value)}</p><button onclick="if(confirm('Delete this journal entry?')){db.notes.splice(${i},1);save();entries()}">Delete entry</button></div>`).join('')
+ $('entries').innerHTML=(db.notes||[]).map((n,i)=>`<div class=item><small>${date(n.d)}</small><p style="white-space:pre-wrap">${esc(n.value)}</p><button onclick="if(confirm('Delete this journal entry?')){removeNote(${i})}">Delete entry</button></div>`).join('')
 }
 
 const factors12=Array.from({length:12},(_,k)=>k+1)
@@ -515,7 +515,7 @@ function finishTable(){
  db.tables??={}
  db.tables[n]??=[]
  db.tables[n].push({score,ms,d:day(),at:Date.now(),misses})
- db.lastTable=n
+ stamp("lastTable");db.lastTable=n
  save()
  show(`<section class=panel><div class=tag>${n}× table · ${tableTime(ms)}</div><h1>${score}/12 correct</h1><p>${score===12?(old==null||ms<old?'New personal best!':'Perfect run!'):'Review these facts before your next try.'}</p>${corrections}
  ${tableSummary(n)}<div class=row><button class=primary onclick="startTable(${n})">Try ${n}× again</button><button onclick="tableMenu(${n})">Choose another table</button></div></section>`)
@@ -570,20 +570,20 @@ function mergeProgress(src){
  for(const x of src.log)check(all.includes(x.i)&&validDate(x.d)&&typeof x.q==='string'&&typeof x.ok==='boolean'&&typeof x.test==='boolean'&&typeof x.h==='boolean'&&typeof x.kind==='string'&&(topics.some(t=>t[0]===x.kind)||['addition','subtraction','multiplication','division'].includes(x.kind)))
  const notes=src.notes||[]
  check(Array.isArray(notes)&&notes.every(x=>validDate(x.d)&&typeof x.value==='string'))
- const result={...db,hours:src.hours,aleks:src.aleks??db.aleks,tutor:tutorLink(src.tutor)||db.tutor,notes:combine(notes,db.notes),tables:{}}
+ const result={...db,hours:src.hours,aleks:src.aleks??db.aleks,tutor:tutorLink(src.tutor)||db.tutor,notes:combine(notes,db.notes,noteKey),tables:{}}
  if(factors12.includes(src.lastTable))result.lastTable=src.lastTable
  for(const n of factors12){
  const rows=src.tables?.[n]||[]
  check(Array.isArray(rows)&&rows.every(r=>validDate(r.d)&&Number.isInteger(r.score)&&r.score>=0&&r.score<=12&&Number.isFinite(r.ms)&&r.ms>=0&&(!r.misses||Array.isArray(r.misses)&&r.misses.every(k=>factors12.includes(k)))))
- result.tables[n]=combine(rows,db.tables?.[n]).sort((a,b)=>a.d-b.d||(a.at||0)-(b.at||0))
+ result.tables[n]=combine(rows,db.tables?.[n],canonical).sort((a,b)=>a.d-b.d||(a.at||0)-(b.at||0))
  }
- const log=combine(src.log,db.log,r=>JSON.stringify([r.sessionId,r.i,r.q,r.d,r.ok,r.h,r.test,r.submitted])).sort((a,b)=>a.d-b.d)
+ const log=combine(src.log,db.log,r=>JSON.stringify([r.sessionId,r.i,r.q,r.d,r.ok,r.h,r.test,r.submitted])).sort((a,b)=>a.d-b.d||(a.at||0)-(b.at||0))
  const old=db,oldSession=sessionId
  try{
  db=result;result.log=[]
  for(const x of log){
  sessionId=x.sessionId
- record(x.i,{q:x.q,kind:x.kind,a:x.expected},x.ok,x.h,x.test,x.d,x.submitted,true)
+ record(x.i,{q:x.q,kind:x.kind,a:x.expected},x.ok,x.h,x.test,x.d,x.submitted,true,x.at||0)
  }
  }finally{db=old;sessionId=oldSession}
  return result
@@ -600,7 +600,7 @@ function previewProgress(src){
  if(before)localStorage.setItem(key+'.beforeImport',before)
  localStorage.setItem(key,data)
  if(localStorage.getItem(key)!==data)throw Error()
- db=merged
+ db=merged;queueSync()
  show(`<section class=panel><h1>Import complete</h1><p>${counts(db)}</p><button class=primary onclick="home()">Go to dashboard</button> <button onclick="tableMenu()">View table records</button></section>`)
  }catch{$('transferError').textContent='Could not verify the save. Refresh and check browser storage before retrying.'}
  }
@@ -621,4 +621,141 @@ function receiveProgress(){
  window.opener.postMessage(id,'*')
 }
 
-home();receiveProgress();</script></html>
+const backend='https://wcwwrbjmoneqqdjgquib.supabase.co',publicKey='sb_publishable_NsjfmRg9fZPH13eQctaMvA_Fo33t1q6'
+const syncKey=key+'.account',boundKey=key+'.owner'
+let syncTimer,busy=false,dirty=false,syncEnabled=false,cloudMessage='Sync off'
+function account(){try{return JSON.parse(localStorage.getItem(syncKey))}catch{return null}}
+function statusText(msg){
+ cloudMessage=msg
+ for(const id of ['syncState','syncInfo'])if($(id))$(id).textContent=msg
+}
+function syncView(){
+
+ const user=account()
+ show(`<h1>Private sync</h1><section class="panel tutor"><p role=status id=syncInfo>${esc(cloudMessage)}</p>
+ <p>On this device · ${counts(db)}</p>
+ ${user?`<p>${esc(user.email)}</p><button class=primary onclick="reconcile()">Sync now</button> <button onclick="disconnect()">Sign out</button><p>Signing out keeps this device’s local study records.</p>`:
+ `<p>Start on the PC with your existing records, then sign in with the same account on your iPhone. Signing in merges this browser’s records with your private Supabase account, including your answers, journal, tutor link and ALEKS entries.</p>
+ <form id=credentials onsubmit="event.preventDefault();connectCloud(event.submitter?.value==='signup')">
+ <label>Email <input id=cloudEmail autocomplete=username type=email required></label>
+ <label>Password <input id=cloudPassword autocomplete=current-password type=password minlength=8 required></label>
+ <button class=primary value=login>Sign in and sync</button> <button value=signup>Create account</button></form>`}
+ <p><small>Use a personal device. Records stay available locally. Sync resumes when the site is open and online.</small></p>
+ <button onclick="downloadProgress()">Download local backup</button></section><button onclick="home()">Back to today</button>`)
+}
+async function api(path,method='GET',value,token){
+ const res=await fetch(backend+path,{referrerPolicy:'no-referrer',method,headers:{apikey:publicKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token,Prefer:'return=representation'}:{})},body:value?JSON.stringify(value):undefined,signal:AbortSignal.timeout(18000)})
+ if(!res.ok)throw Object.assign(Error('Request failed'),{code:res.status})
+ return res.json()
+}
+function sessionData(data){
+ return {id:data.user.id,email:data.user.email,token:data.access_token,refresh:data.refresh_token,expires:Date.now()+data.expires_in*1000}
+}
+async function connectCloud(signup){
+ if(busy)return
+ busy=true
+ const form=$('credentials')
+ statusText('Connecting…')
+ let success=false
+ try{
+ const data=await api('/auth/v1/'+(signup?'signup?redirect_to='+encodeURIComponent(hosted):'token?grant_type=password'),'POST',{email:$('cloudEmail').value.trim(),password:$('cloudPassword').value})
+ form.reset()
+ if(!data.access_token){statusText('Check your email to confirm the account. After confirming, return to this page and sign in. If you already have an account, use Sign in and sync.');return}
+ const user=sessionData(data),owner=localStorage.getItem(boundKey)
+ if(owner&&owner!==user.id){statusText('This browser’s progress belongs to another account. Sign in with the original account.');return}
+ if(!owner)localStorage.setItem(key+'.beforeSync',JSON.stringify(db))
+ localStorage.setItem(boundKey,user.id)
+ localStorage.setItem(syncKey,JSON.stringify(user))
+ success=true
+ }catch(e){statusText(e.code===429?'Please wait before trying again.':'Could not connect. Check your email, password, email confirmation and connection.')}
+ finally{busy=false}
+ if(success){syncView();reconcile()}
+}
+function disconnect(){
+ const user=account()
+ localStorage.removeItem(syncKey)
+ if(user)fetch(backend+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:publicKey,Authorization:'Bearer '+user.token}}).catch(()=>{})
+ statusText('Signed out · Local only');syncView()
+}
+function stamp(field){db.changed??={};db.changed[field]=Date.now()}
+function noteKey(x){return x.id||JSON.stringify([x.d,x.value])}
+function removeNote(i){
+ const n=db.notes[i]
+ db.removed=[...new Set([...(db.removed||[]),noteKey(n)])]
+ db.notes.splice(i,1);save();entries()
+}
+function cloudMerge(remote){
+ const merged=mergeProgress(remote)
+ merged.changed={}
+ for(const f of ['hours','aleks','tutor','lastTable']){
+ const a=db.changed?.[f]||0,b=remote.changed?.[f]||0
+ merged.changed[f]=Math.max(a,b)
+ if(a>b||(!a&&!b&&(remote[f]==null||remote[f]===''||(f==='hours'&&remote.hours===2))))merged[f]=db[f]??remote[f]
+ else merged[f]=remote[f]
+ }
+ merged.removed=[...new Set([...(remote.removed||[]),...(db.removed||[])])].sort()
+ merged.notes=merged.notes.filter(x=>!merged.removed.includes(noteKey(x))).sort((a,b)=>b.d-a.d||(b.created||0)-(a.created||0))
+ return merged
+}
+function canonical(x){
+ return JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+}
+function queueSync(){
+ if(!syncEnabled||!account())return
+ dirty=true;statusText('Saved locally · Sync pending')
+ clearTimeout(syncTimer);syncTimer=setTimeout(reconcile,900)
+}
+async function syncLocked(){
+ let u=account()
+ if(!u)return
+ if(u.expires<Date.now()+60000){
+ const data=await api('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:u.refresh})
+ if(account()?.id!==u.id)return
+ u=sessionData(data);localStorage.setItem(syncKey,JSON.stringify(u))
+ }
+ const endpoint='/rest/v1/academy_progress',filter='?learner=eq.'+encodeURIComponent(u.id)
+ for(let attempt=0;attempt<4;attempt++){
+ const [row]=await api(endpoint+filter+'&select=revision,payload','GET',null,u.token)
+ if(account()?.id!==u.id)return
+ const snapshot=JSON.stringify(db),payload=row?cloudMerge(row.payload):db
+ if(!row||canonical(payload)!==canonical(row.payload)){
+ try{
+ const updated=await api(row?endpoint+filter+'&revision=eq.'+row.revision:endpoint,row?'PATCH':'POST',{learner:u.id,revision:(row?.revision||0)+1,payload},u.token)
+ if(!updated.length)continue
+ }catch(e){if(e.code===409)continue;throw e}
+ }
+ if(account()?.id!==u.id)return
+ if(snapshot!==JSON.stringify(db))continue
+ if(canonical(db)!==canonical(payload)){
+ localStorage.setItem(key,JSON.stringify(payload));db=payload
+ if($('syncState'))home()
+ else if($('syncInfo'))syncView()
+ }
+ statusText('Synced · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
+ return
+ }
+ statusText('Changes pending · Retrying soon')
+}
+async function reconcile(){
+ if(!syncEnabled||busy||!account())return
+ busy=true;dirty=false;statusText('Syncing…')
+ try{
+ if(navigator.locks)await navigator.locks.request('academy-sync',syncLocked)
+ else await syncLocked()
+ }catch(e){
+ if([400,401].includes(e.code)){
+ localStorage.removeItem(syncKey);statusText('Sign in again · Local data kept')
+ if($('syncInfo'))syncView()
+ }else statusText('Sync pending · Check connection or retry')
+ }finally{busy=false;if(dirty)queueSync()}
+}
+function initSync(){
+ if(!syncEnabled)return
+
+ window.addEventListener('online',reconcile)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden||dirty)reconcile()})
+ setInterval(()=>{if(!document.hidden)reconcile()},60000)
+ reconcile()
+}
+
+syncEnabled=typeof location!=="undefined"&&location.origin===new URL(hosted).origin;if(syncEnabled&&location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);home();receiveProgress();initSync();</script></html>
