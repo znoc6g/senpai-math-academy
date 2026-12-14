@@ -113,7 +113,7 @@ function state(i,d=day()){
  let recurring=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]
  return {i,n,c,pass,due,master,ready:pass&&due<=d,points:master?100:Math.min(90,c*9),errors:errors.length,issue:counts[recurring]>=2?recurring:'',stage:lastRow.stage||0}
 }
-function record(i,q,ok,h,test,d=day(),submitted){
+function record(i,q,ok,h,test,d=day(),submitted,replay=false){
  let prev=state(i,d),row={submitted,sessionId,expected:q.a,i,q:q.q,kind:q.kind,d,ok,h,test,due:prev.due,master:prev.master,stage:prev.stage}
  db.log.push(row)
  if(!state(i,d).pass){row.master=false;row.stage=0;row.due=null}
@@ -128,7 +128,7 @@ function record(i,q,ok,h,test,d=day(),submitted){
  row.stage=row.master?prev.stage+1:0
  row.due=d+(row.master?[0,3,7,14][Math.min(3,row.stage)]:1)
  }}
- save()
+ if(!replay)save()
 }
 function missing(i){for(let j of pre[i])if(!state(j).pass)return missing(j)??j}
 function recommend(){
@@ -164,7 +164,7 @@ const steps=a=>'<ol>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ol>'
 
 function home(){
  let [i,why,test]=recommend(),p=plan(),weak=all.map(i=>state(i)).filter(x=>x.errors).sort((a,b)=>b.errors-a.errors).slice(0,3)
- show(`<div class=row><p class=tag>Winterim · MAT 065</p><p>${Math.max(0,last-day())} days until Jan 8, 2027</p></div>
+ show(`${transferPanel()}<div class=row><p class=tag>Winterim · MAT 065</p><p>${Math.max(0,last-day())} days until Jan 8, 2027</p></div>
  <section class=hero><svg viewBox="0 0 300 240" preserveAspectRatio="xMidYMax slice" aria-hidden=true><circle cx="180" cy="100" r="61" fill="#ffce94"/><path fill="#589587" d="M0 229L113 78 250 240H0"/><path fill="#caebdb" d="M84 117L113 78 151 123 120 109 108 119 102 110Z"/><path fill="#36786e" d="M0 240Q140 208 300 86V240"/><path fill="#246056" d="M0 240Q180 124 300 199V240"/></svg>
  <div class=tag>Senpai Coach · ${test?'Retention':'Next lesson'}</div><h1>${name(i)}</h1><p>${why}</p>${test?`<button onclick="begin(${i},true)">Check retention →</button>`:button(i,'Open lesson →')} <button onclick="mix()">Personalized set</button></section>
  <div class=grid><section class=panel><h2>Today’s plan</h2><p><b>${p.status}</b> · ${p.cap} min available</p>
@@ -521,4 +521,104 @@ function finishTable(){
  ${tableSummary(n)}<div class=row><button class=primary onclick="startTable(${n})">Try ${n}× again</button><button onclick="tableMenu(${n})">Choose another table</button></div></section>`)
 }
 
-home();</script></html>
+const hosted='https://znoc6g.github.io/senpai-math-academy/'
+const onDisk=typeof location!=='undefined'&&location.protocol==='file:'
+function counts(b){
+ return `${b.log.length} answers · ${factors12.reduce((sum,n)=>sum+(b.tables?.[n]?.length||0),0)} table attempts · ${b.notes?.length||0} journal entries`
+}
+function transferPanel(){
+ return `<details ${onDisk?'open':''}><summary>Transfer progress</summary>
+ <p>${counts(db)}</p>
+ ${onDisk?'<button class=primary onclick="sendProgress()">Transfer to GitHub Pages</button><p id=sent role=status></p>':''}
+ <p><small>Your backup includes study settings, ALEKS entries, tutor link and journal. Keep it private. Import merges records and keeps a backup of the previous data in this browser.</small></p>
+ <button onclick="downloadProgress()">Download backup</button>
+ <label>Import a backup <input type=file accept=".json" onchange="readProgress(this)"></label><div id=importError role=alert></div></details>`
+}
+function downloadProgress(){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}))
+ a.download='senpai-progress-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function readProgress(input){
+ try{previewProgress(JSON.parse(await input.files[0].text()))}
+ catch{$('importError').textContent='Could not read this academy backup. Nothing changed.'}
+}
+function sendProgress(){
+ const id=crypto.randomUUID(),origin=new URL(hosted).origin
+ const tab=window.open(hosted+'?transfer=1#'+id,'_blank')
+ const status=$('sent')
+ status.textContent='In the new tab, review the counts and choose Import everything. If it does not open, download a backup and use Transfer progress on the hosted dashboard.'
+ if(!tab)return
+ function ready(e){
+ if(e.source!==tab||e.origin!==origin||e.data!==id)return
+ window.removeEventListener('message',ready)
+ tab.postMessage({id,progress:db},origin)
+ }
+ window.addEventListener('message',ready)
+ setTimeout(()=>window.removeEventListener('message',ready),90000)
+}
+function combine(a=[],b=[],signature=JSON.stringify){
+ const list=a.slice(),seen=new Map()
+ for(const r of a){const k=signature(r);seen.set(k,(seen.get(k)||0)+1)}
+ for(const r of b){const k=signature(r);if(seen.get(k))seen.set(k,seen.get(k)-1);else list.push(r)}
+ return list
+}
+function mergeProgress(src){
+ const check=value=>{if(!value)throw Error('Invalid backup')}
+ const validDate=d=>Number.isInteger(d)&&d>0&&d<100000
+ check(Array.isArray(src.log)&&Number.isFinite(src.hours)&&src.hours>=0&&src.hours<=24&&(src.aleks===null||Number.isFinite(src.aleks)&&src.aleks>=0&&src.aleks<=100))
+ for(const x of src.log)check(all.includes(x.i)&&validDate(x.d)&&typeof x.q==='string'&&typeof x.ok==='boolean'&&typeof x.test==='boolean'&&typeof x.h==='boolean'&&typeof x.kind==='string'&&(topics.some(t=>t[0]===x.kind)||['addition','subtraction','multiplication','division'].includes(x.kind)))
+ const notes=src.notes||[]
+ check(Array.isArray(notes)&&notes.every(x=>validDate(x.d)&&typeof x.value==='string'))
+ const result={...db,hours:src.hours,aleks:src.aleks??db.aleks,tutor:tutorLink(src.tutor)||db.tutor,notes:combine(notes,db.notes),tables:{}}
+ if(factors12.includes(src.lastTable))result.lastTable=src.lastTable
+ for(const n of factors12){
+ const rows=src.tables?.[n]||[]
+ check(Array.isArray(rows)&&rows.every(r=>validDate(r.d)&&Number.isInteger(r.score)&&r.score>=0&&r.score<=12&&Number.isFinite(r.ms)&&r.ms>=0&&(!r.misses||Array.isArray(r.misses)&&r.misses.every(k=>factors12.includes(k)))))
+ result.tables[n]=combine(rows,db.tables?.[n]).sort((a,b)=>a.d-b.d||(a.at||0)-(b.at||0))
+ }
+ const log=combine(src.log,db.log,r=>JSON.stringify([r.sessionId,r.i,r.q,r.d,r.ok,r.h,r.test,r.submitted])).sort((a,b)=>a.d-b.d)
+ const old=db,oldSession=sessionId
+ try{
+ db=result;result.log=[]
+ for(const x of log){
+ sessionId=x.sessionId
+ record(x.i,{q:x.q,kind:x.kind,a:x.expected},x.ok,x.h,x.test,x.d,x.submitted,true)
+ }
+ }finally{db=old;sessionId=oldSession}
+ return result
+}
+function previewProgress(src){
+ const before=localStorage.getItem(key)
+ if(before&&JSON.stringify(JSON.parse(before))!==JSON.stringify(db))throw Error('Reload required')
+ const merged=mergeProgress(src)
+ show(`<section class=panel><h1>Import progress</h1><p>Only import a transfer you started from your own academy.</p><p>Incoming · ${counts(src)}</p><p>Already here · ${counts(db)}</p><p><b>After import · ${counts(merged)}</b></p><p>Study hours: ${merged.hours} per day · ALEKS: ${merged.aleks??'No entry'}${merged.aleks===null?'':'%'}. Incoming settings and tutor link take priority when present. Table challenges stay separate from lesson mastery.</p><button class=primary id=confirmImport>Import everything</button> <button onclick="home()">Cancel</button><p id=transferError role=alert></p></section>`)
+ $('confirmImport').onclick=()=>{
+ try{
+ if(localStorage.getItem(key)!==before)throw Error()
+ const data=JSON.stringify(merged)
+ if(before)localStorage.setItem(key+'.beforeImport',before)
+ localStorage.setItem(key,data)
+ if(localStorage.getItem(key)!==data)throw Error()
+ db=merged
+ show(`<section class=panel><h1>Import complete</h1><p>${counts(db)}</p><button class=primary onclick="home()">Go to dashboard</button> <button onclick="tableMenu()">View table records</button></section>`)
+ }catch{$('transferError').textContent='Could not verify the save. Refresh and check browser storage before retrying.'}
+ }
+}
+function receiveProgress(){
+ if(typeof window.addEventListener!=='function')return
+ window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){try{db=JSON.parse(e.newValue);home()}catch{warn()}}})
+ if(!window.opener||!location.href.startsWith(hosted+'?transfer=1#'))return
+ const id=location.hash.slice(1)
+ history.replaceState(null,'',location.pathname)
+ show('<section class=panel><h1>Waiting for progress</h1><p>If nothing arrives, use Download backup in the local tab, then import the file here.</p></section>'+transferPanel())
+ function accept(e){
+ if(e.origin!=='null'||e.source!==window.opener||e.data?.id!==id)return
+ window.removeEventListener('message',accept)
+ try{previewProgress(e.data.progress)}catch{$('warning').textContent='Transfer could not be read. No changes made.'}
+ }
+ window.addEventListener('message',accept)
+ window.opener.postMessage(id,'*')
+}
+
+home();receiveProgress();</script></html>
