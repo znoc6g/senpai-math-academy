@@ -73,6 +73,13 @@ a.btn{display:inline-flex;align-items:center;border-radius:10px;text-decoration:
 @media(max-width:980px){.bar{gap:8px}nav{gap:13px}.cloud{padding:7px;font-size:.81rem}}
 @media(max-width:600px){.cloud{padding:8px 7px;font-size:.78rem;gap:5px}.methodbox summary{padding:12px;font-size:.95rem}.methodbox section{padding:0 10px}.methodbox .num{width:24px;height:24px}.methodbox .line{margin:14px 0}.methodbox .line p{font-size:.98rem}}
 @media(max-width:440px){.brand b{display:none}.bar{gap:2px}.brand img{width:34px;height:34px}#tools{gap:0}.cloud{font-size:.75rem;max-width:125px}}
+
+.guide{scroll-margin:16px 0}.guide>.split b{color:var(--warm);font-size:1rem}.guide .progress{margin:0 0 14px;height:5px}
+.guide .text{font-size:.93rem}.earlier,.more{border-top:1px solid var(--line);padding:12px 0 0}.earlier summary,.more>summary{cursor:pointer;color:var(--blue);font-weight:600;line-height:1.6;font-size:.96rem}.more{margin-top:22px}.more[open]>summary{margin-bottom:12px}.earlier ol{padding:0 10px 0 25px;color:var(--muted)}.earlier li{padding:6px}.earlier .formula{font-size:1.07rem;margin-top:5px;color:var(--fg)}
+.lessonmove{padding:15px 0 18px;outline:none!important}.lessonmove>p:first-child{font-size:1.15rem;line-height:1.6;color:var(--fg);max-width:62ch}.working{padding:17px 16px;border-left:4px solid var(--accent);margin-top:14px;background:var(--alt);color:var(--blue);border-radius:0 12px 12px 0}.working.long{font-size:1.15rem}
+.rail,.paper{max-width:460px;display:block;width:100%;margin:8px auto;background:var(--bg);border-radius:12px;padding:6px}.rail{max-height:115px}.paper{max-width:370px}.checknote{display:block;color:var(--muted);margin-top:12px;font-size:.9rem}.minipicks{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.minipicks .btn{flex:1 1 130px;min-height:54px;padding:12px;font-size:1.06rem;line-height:1.5}.minipicks .btn.good{background:var(--greenbox);border-color:var(--green);opacity:1}.minipicks .btn.bad{background:var(--redbox);border-color:var(--red)}.microbuttons{gap:8px}.microbuttons .btn{min-height:46px}
+.blockpic{margin:10px auto;color:var(--muted);max-width:490px}.blockpic small,.caption{font-size:.94rem}.blockpic>div{display:flex;gap:3px;margin:5px auto}.blockpic i{height:24px;border-radius:3px;flex:1}.bases,.quarters{display:flex;justify-content:center;margin:15px auto 6px;gap:8px}.bases{font-size:1.65rem;gap:30px}.bases b{color:var(--warm);background:var(--highlight);padding:3px;border-radius:6px}.caption{text-align:center}.quarters span{font-size:1.2rem;background:var(--alt);color:var(--blue);text-align:center;padding:10px 6px;flex:1;border-radius:8px}.quarters small{display:block;font-size:.92rem}.quarters span.extra{background:var(--highlight);color:var(--accent)}
+@media(max-width:600px){.lessonmove>p:first-child,.working.long{font-size:1.06rem}.working{font-size:1.3rem}.microbuttons .btn{padding:4px 12px}.minipicks .btn{font-size:.99rem}.guide .progress{margin-bottom:8px}.guide .tip{margin-bottom:0}.guide .feedback{margin-bottom:0}.content .problem{margin-bottom:6px}}
 </style>
 </head>
 <body>
@@ -84,11 +91,11 @@ a.btn{display:inline-flex;align-items:center;border-radius:10px;text-decoration:
 <div class="hero">
 <div class="eyebrow"><svg width="18" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 1Q9 10 16 11Q9 12 8 20Q7 12 0 11Q7 10 8 1M16 0Q16 4 20 5Q16 5 16 10Q15 5 12 5Q15 4 16 0"/></svg> MAT 065 <i></i> December 15, 2026</div>
 <h1>ALEKS Day 2 Review</h1>
-<p>Learn from your mistakes, one topic at a time.</p>
+<p>Work through one small step at a time.</p>
 <div class="actions" id="heroButtons"></div></div>
 <div id="workspace"></div>
 <footer>Senpai Math Academy &nbsp; · &nbsp; Personal MAT 065 review &nbsp; · &nbsp; <a href="../">Academy home</a></footer>
 </main>
 <dialog id="modal" aria-label="Review tools"></dialog>
 <div id="toast" role="status"></div>
-<script src="lessons.js"></script><script src="methods.js"></script><script src="cloud.js"></script><script src="app.js"></script></body></html>
+<script src="lessons.js"></script><script src="methods.js"></script><script src="cloud.js"></script><script src="small-steps.js"></script><script src="app.js?v=guided1"></script></body></html>

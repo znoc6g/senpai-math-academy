@@ -1,3 +1,68 @@
+const guideStates=new Map();
+function pointState(c){
+ if(!guideStates.has(c.id)){
+  let n=0;
+  try{n=Number(localStorage.getItem('academy.guide.v1.'+c.id))}catch{}
+  guideStates.set(c.id,{n:Number.isInteger(n)&&n>=0&&n<smallSteps[c.id].length?n:0,order:Math.random()<.5,response:''});
+ }
+ return guideStates.get(c.id)
+}
+function visual(c,k,answered){
+ const id=c.id;
+ const bar=(whole,count,label,color='var(--blue)')=>'<div class="blockpic"><small>'+label+'</small><div aria-hidden="true">'+Array.from({length:whole},(_,i)=>'<i style="background:'+(i<count?color:'var(--line)')+'"></i>').join('')+'</div></div>';
+ if(id==='0-0'){
+  const end=k<4?0:k<6?5:8;
+  const ticks=Array.from({length:9},(_,i)=>'<g transform="translate('+(22+i*39)+' 52)"><path d="M0 -6v12" stroke="currentColor"/><text y="25" fill="'+(i===end?'var(--accent)':'currentColor')+'">'+(i-5)+'</text></g>').join('');
+  const jumps=Array.from({length:end},(_,i)=>'<path d="M'+(22+i*39)+' 48q19 -44 39 0l-8 -4m8 4v-9" stroke="'+(i<5?'var(--blue)':'var(--accent)')+'" fill="none" stroke-width="2"/>').join('');
+  return '<svg role="img" aria-label="Start at negative five. '+end+' jumps right." viewBox="0 0 356 85" text-anchor="middle" class="rail"><path d="M8 52H348" stroke="var(--muted)"/>'+ticks+jumps+'<circle cx="'+(22+end*39)+'" cy="52" r="5" fill="var(--accent)"/></svg>'
+ }
+ if(id==='6-0'){
+  const stage=k-Number(!answered&&(k===2||k===5));
+  return '<svg class="paper" viewBox="0 0 320 '+(stage<3?85:stage<5?133:stage<7?151:202)+'" role="img" aria-label="Long division. Each answer digit goes above the column you are using."><g fill="currentColor" text-anchor="middle" font-size="20" font-family="monospace">'+
+  '<text x="36" y="57">4</text><path d="M52 60Q61 44 52 34H150" stroke="currentColor" fill="none" stroke-width="2"/>'+
+  [[0,76,57,'1'],[0,104,57,'5'],[0,132,57,'6'],[2,104,25,'3'],[3,48,87,'−'],[3,76,87,'1'],[3,104,87,'2'],[4,104,117,'3'],[5,132,117,'6'],[7,132,25,'9'],[7,76,147,'−'],[7,104,147,'3'],[7,132,147,'6'],[8,132,183,'0']].filter(t=>t[0]<=stage).map(([from,x,y,txt])=>'<text x="'+x+'" y="'+y+'" fill="'+(y===25?'var(--green)':from===stage||x===132&&stage===5?'var(--accent)':'currentColor')+'">'+txt+'</text>').join('')+
+  (stage>=3?'<path d="M40 94H116" stroke="currentColor"/>':'')+(stage>=5?'<path d="M132 62V98l-5 -7m5 7l5 -7" stroke="var(--accent)" fill="none" stroke-width="2"/>':'')+(stage>=7?'<path d="M69 154H147" stroke="currentColor"/>':'')+'</g><text x="169" y="53" fill="var(--blue)" font-size="14">'+(stage<2?'Start with 15':stage===2?'3 above the 5':stage===3?'12 below 15':stage===4?'3 left over':stage<7?'Bring down 6':stage===7?'9 above the 6':'Nothing left')+'</text></svg>';
+ }
+ if(id==='3-0')return k<3?'<svg class="rail" viewBox="0 0 340 70" role="img" aria-label="Five marks from zero to one"><path d="M20 34H320M20 25V43M95 25V43M170 25V43M245 25V43M320 25V43" stroke="currentColor" stroke-width="2"/><path d="M20 34H95" stroke="var(--accent)" stroke-width="5"/><g text-anchor="middle" fill="currentColor"><text x="20" y="64">0</text><text x="95" y="64">?</text><text x="320" y="64">1</text></g></svg>':illustration(c);
+ if(id==='1-1')return k<6?bar(5,2,'Two fifths missing','var(--red)')+bar(3,1,'One third added','var(--green)'):bar(15,6,'Six fifteenths missing','var(--red)')+bar(15,5,'Five fifteenths added','var(--green)');
+ if(id==='1-2')return k<5?bar(6,5,'Five sixths')+bar(4,1,'Remove one quarter','var(--red)'):bar(12,10,'Ten twelfths')+bar(12,3,'Remove three twelfths','var(--red)');
+ if(id==='3-4'&&k>=2)return bar(4,4,'The whole you borrowed')+bar(4,1,'The quarter you already had','var(--accent)');
+ if(id==='11-0'&&k>=2)return '<div class="quarters">'+Array.from({length:4},(_,i)=>'<span class="'+(i===3?'extra':'')+'">'+(k>4||k===4&&answered?11:'?')+'<small>25%</small></span>').join('')+'</div><p class="caption">The first three blocks together are worth 33.</p>';
+ if(id==='11-4'&&k>=2)return bar(20,17,'85% off · each block is 5%','var(--red)')+bar(20,3,'15% to pay','var(--green)');
+ if(id==='4-2')return '<div class="bases"><span><b>(−3)</b>²</span><span>−<b>3</b>²</span></div><p class="caption">Only the highlighted part gets copied twice.</p>';
+ return ''
+}
+const results=['3','57','4','Undefined','353 ft above sea level','−10','10/9','−1/15','7/12','−1/6','5/6','Yes, 234 ÷ 9 = 26','Composite','GCF = 1','LCD = 24','4/35','GCF = 6 and LCM = 36','1/4','13/5','3 2/5','4 2/5','2 1/2','Improper fraction','1/y⁴','x⁴','9 and −9','4/9','0.001','18','29','4','39','17 R2','69','4,700','3.50','3/8','65% and 13/20','x = 18','x = 10/3','No, 14 ≠ 10','−96','27','7 * d = 42','12 students','44','25%','28','37.5%','$13.65'];
+function guide(c){
+ const steps=smallSteps[c.id],state=pointState(c),k=state.n,[instruction,value,wrong,hint,explain]=steps[k],last=k===steps.length-1;
+ const ask=wrong!==undefined,answer=state.response,reveal=answer==='yes'||answer==='show';
+ const choices=(state.order?[value,wrong]:[wrong,value]);
+ const earlier=steps.slice(0,k).map(([s,m,w],i)=>'<li><span>'+math(s)+'</span>'+formula(m)+'</li>').join('');
+ return '<div class="guide" data-guide="'+c.id+'"><div class="split"><b>Step '+(k+1)+' of '+steps.length+'</b>'+btn('tiny-reset','Start over','text',k===0&&!answer?'disabled':'')+'</div>'+
+ '<span class="progress"><i style="width:'+100*(k+1)/steps.length+'%"></i></span>'+
+ (k?'<details class="earlier"><summary>What we did so far</summary><ol>'+earlier+'</ol></details>':'')+
+ '<div class="lessonmove" aria-live="polite"><p>'+math(instruction)+'</p>'+visual(c,k,reveal)+
+ (ask?'<small class="checknote">Quick check · No points lost</small><div class="minipicks">'+choices.map(m=>btn(m===value?'tiny-yes':'tiny-no',math(m),'btn '+(reveal&&m===value?'good':answer==='no'&&m===wrong?'bad':''),reveal?'disabled':'')).join('')+'</div>'+
+ (reveal?'<div class="feedback good"><b>'+(answer==='yes'?'You got it.':'Here’s how it works.')+'</b><p>'+math(explain)+'</p></div>':(answer==='no'?'<div class="tip">'+icon('bulb')+'<span>'+math(hint)+'</span></div>':'')):
+ formula(value,'working'))+(last?'<div class="feedback good"><b>Answer</b>'+formula(results[rows.indexOf(c)])+'</div>':'')+'</div>'+
+ '<div class="split microbuttons">'+btn('tiny-prev','Back','btn',!k?'disabled':'')+
+ (ask&&!reveal?btn('tiny-show','Show me','btn primary'):last?(mode===2?btn('tiny-return','Back to my question','btn primary'):btn('tiny-practice','Try a similar problem','btn primary')):btn('tiny-next','Next step','btn primary'))+'</div></div>'
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act^="tiny-"]');if(!b||b.disabled)return;
+ const box=b.closest('[data-guide]'),c=rows.find(r=>r.id===box.dataset.guide),state=pointState(c),action=b.dataset.act.slice(5);
+ if(action==='return'){box.closest('details.more').open=false;document.querySelector('#body').scrollIntoView({block:'start'});return}
+ if(action==='practice'){goto(c,2);return}
+ if(['yes','no','show'].includes(action))state.response=action;
+ else{
+  state.n=action==='reset'?0:Math.max(0,Math.min(smallSteps[c.id].length-1,state.n+(action==='next'?1:-1)));
+  state.response='';state.order=Math.random()<.5;
+  try{localStorage.setItem('academy.guide.v1.'+c.id,state.n)}catch{}
+ }
+ box.outerHTML=guide(c);
+ const fresh=document.querySelector('[data-guide="'+c.id+'"]');
+ if(fresh){const bounds=fresh.getBoundingClientRect();if(bounds.top<0||bounds.bottom>innerHeight)fresh.scrollIntoView({block:bounds.height>innerHeight?'start':'nearest'});fresh.querySelector('.lessonmove').setAttribute('tabindex','-1');fresh.querySelector('.lessonmove').focus({preventScroll:true})}
+});
 function illustration(c){
  let body='',label='',height=86;
  if(c.name==='Subtracting a negative'||c.name==='Number line spaces'){
@@ -73,20 +138,23 @@ function lesson(){
  const c=current,l=lessons[c.i],personal=c.kind==='Focus',saved=db.saved.includes(c.id);
  $('#lesson').innerHTML=`<div class="panelhead"><div class="row">${tile(c.i,true)}<h2>${l.title}</h2></div>
  <div class="counter">${labeled('prev','prev','Previous example','tiny',c.j===0?'disabled':'')}${btn('examples',(c.j+1)+' of '+l.cases.length,'count','aria-label="Choose example"')}${labeled('next','next','Next example','tiny',c.j===l.cases.length-1?'disabled':'')}</div></div>
- <div class="tabs">${[['book',personal?'Mistake & fix':'Review & fix'],['steps','Step by step'],['pen','Practice']].map(([n,t],i)=>btn('tab:'+i,icon(n,18)+t,i===mode?'active':'','aria-pressed="'+(i===mode)+'"')).join('')}</div>
+ <div class="tabs">${[['steps','Guide me'],['book',personal?'Mistake & fix':'Review & fix'],['pen','Practice']].map(([n,t],i)=>btn('tab:'+i,icon(n,18)+t,i===mode?'active':'','aria-pressed="'+(i===mode)+'"')).join('')}</div>
  <div class="content"><div class="horizon"><h3>${c.name}</h3>${labeled('save','save',saved?'Remove bookmark':'Save example',saved?'icon saved':'icon')}</div><div id="body"></div></div>`;
  const main=$('#body');
  if(mode===2){quizView();return}
- main.innerHTML=formula(c.prompt,'problem')+(mode===0?
+ if(mode===0){
+ main.innerHTML=formula(c.prompt,'problem')+guide(c)+'<details class="more"><summary>'+methods[rows.indexOf(c)].length+' other ways to work through this example</summary>'+walkthrough(c)+'</details>';return
+}
+ main.innerHTML=formula(c.prompt,'problem')+(mode===1?
  `<div class="pair"><div class="answer bad"><div class="label">${icon('cross')}${personal?'Mistake pattern':'Common mistake'}</div>${formula(c.wrong)}</div>
  <div class="answer good"><div class="label">${icon('check')}Correct approach</div>${formula(c.right)}</div></div>
  <p class="explain">${math(c.why)}</p>`:
  walkthrough(c))+
- `<div class="tip">${icon('bulb',21)}<span>${math(c.tip)}</span></div><div class="actions">${mode===0?btn('tab:1',icon('steps')+'See '+methods[rows.indexOf(c)].length+' methods','btn primary'):''}${btn('tab:2',icon('pen')+'Try it yourself',mode===1?'btn primary':'btn')}</div>`;
+ `<div class="tip">${icon('bulb',21)}<span>${math(c.tip)}</span></div><div class="actions">${mode===1?btn('tab:0',icon('steps')+'Guide me','btn'):''}${btn('tab:2',icon('pen')+'Try it yourself',mode===1?'btn primary':'btn')}</div>`;
 }
 function goto(c,tab=0){
  navigated=true;mark('last',c.id);current=c;mode=tab;page='study';db.last=c.id;persist();
- if(mode===2)start(bank.filter(q=>q.row.id===c.id),false);
+ if(mode===2){if(pointState(c).n===smallSteps[c.id].length-1){pointState(c).n=0;pointState(c).response=""}start(bank.filter(q=>q.row.id===c.id),false);}
  shell();align();
 }
 function align(){if(area.getBoundingClientRect().top<0)area.scrollIntoView({block:'start'})}
@@ -129,7 +197,7 @@ function quizView(){
  <div class="options ${q.options.some(t=>String(t).length>12)?'words':''}">${q.order.map((i,k)=>btn('pick:'+i,`<span class="num">${String.fromCharCode(65+k)}</span>${formula(q.options[i])}`,'option'+(done?(i===q.answer?' good':i===r.picked?' bad':''):''),done?'disabled':'')).join('')}</div>
  <div aria-live="polite">${done?`<div class="feedback ${correct?'good':'bad'}"><b>${correct?'Correct!':'Correct answer · '+math(q.options[q.answer])}</b><p>${math(q.explanation)}</p></div>
  <div class="split">${btn('solution','Review steps','text')}${btn('continue',r.index+1===total?'See results':'Next question','btn primary')}</div><div id="solution"></div>`:
- r.hint?'<div class="tip">'+icon('bulb')+math(q.hint)+'</div>':btn('hint',icon('bulb')+'Show hint','text')}</div>`;
+ r.hint?'<div class="tip">'+icon('bulb')+math(q.hint)+'</div>':btn('hint',icon('bulb')+'Show hint','text')}</div>${r.mixed?'':'<details class="more"><summary>Walk me through a similar example</summary>'+formula(q.row.prompt,'problem')+guide(q.row)+'</details>'}`;
  }
  if(r.mixed)popup('Quiz · '+r.score+' correct',content);else $('#body').innerHTML=content;
 }
@@ -159,7 +227,7 @@ document.addEventListener('click',e=>{
  const id=current.id,was=db.saved.includes(id);mark(id,!was);db.saved=was?db.saved.filter(k=>k!==id):[...db.saved,id];persist();header();lesson();toast(was?'Bookmark removed':'Saved for review');break}
  case 'saved':popup('Saved examples',db.saved.length?db.saved.map(id=>rows.find(c=>c.id===id)).filter(Boolean).map(card).join(''):'<p>Tap the bookmark beside an example to save it here.</p>');break;
  case 'open':goto(rows.find(c=>c.id===v));break;
- case 'next':case 'advance':move(1);break;
+ case 'next':move(1);break;case 'advance':goto(rows[(rows.indexOf(current)+1)%rows.length]);break;
  case 'prev':move(-1);break;
  case 'tab':if(mode!==i||i===2)goto(current,i);break;
  case 'resume':{
