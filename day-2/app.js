@@ -82,7 +82,7 @@ function illustration(c){
 
 "use strict";
 const $=s=>document.querySelector(s), modal=$("#modal"), area=$("#workspace");
-const paths={
+const paths={bolt:'M14 2L4 14h7l-1 8 10-13h-7Z',
  book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
  log:'M6 3H18Q20 3 20 5V21H6Q3 21 3 18V6Q3 3 6 3ZM3 18Q3 15 6 15H20M12 6V9M12 12h.01',
  chart:'M4 20V12M11 20V5M18 20V9',sun:'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M19 19l-1.4-1.4M5 19l1.4-1.4M19 5l-1.4 1.4',
@@ -138,9 +138,10 @@ function lesson(){
  const c=current,l=lessons[c.i],personal=c.kind==='Focus',saved=db.saved.includes(c.id);
  $('#lesson').innerHTML=`<div class="panelhead"><div class="row">${tile(c.i,true)}<h2>${l.title}</h2></div>
  <div class="counter">${labeled('prev','prev','Previous example','tiny',c.j===0?'disabled':'')}${btn('examples',(c.j+1)+' of '+l.cases.length,'count','aria-label="Choose example"')}${labeled('next','next','Next example','tiny',c.j===l.cases.length-1?'disabled':'')}</div></div>
- <div class="tabs">${[['steps','Guide me'],['book',personal?'Mistake & fix':'Review & fix'],['pen','Practice']].map(([n,t],i)=>btn('tab:'+i,icon(n,18)+t,i===mode?'active':'','aria-pressed="'+(i===mode)+'"')).join('')}</div>
+ <div class="tabs">${[['steps','Guide me',0],['bolt','Shortcut',3],['book',personal?'Mistake & fix':'Review & fix',1],['pen','Practice',2]].map(([n,t,i])=>btn('tab:'+i,icon(n,18)+t,i===mode?'active':'','aria-pressed="'+(i===mode)+'"')).join('')}</div>
  <div class="content"><div class="horizon"><h3>${c.name}</h3>${labeled('save','save',saved?'Remove bookmark':'Save example',saved?'icon saved':'icon')}</div><div id="body"></div></div>`;
  const main=$('#body');
+ if(mode===3){main.innerHTML=shortcutView(c);return}
  if(mode===2){quizView();return}
  if(mode===0){
  main.innerHTML=formula(c.prompt,'problem')+guide(c)+'<details class="more"><summary>'+methods[rows.indexOf(c)].length+' other ways to work through this example</summary>'+walkthrough(c)+'</details>';return
@@ -220,13 +221,19 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'study':case 'stats':case 'log':page=a;if(mode===2)mode=0;shell();align();break;
  case 'theme':db.light=!db.light;persist();header();break;
+ case 'directory':openDirectory();break;
+ case 'jumpquick':modal.close();goto(rows.find(c=>c.id===v),3);break;
+ case 'retryshort':case 'quick':{
+ const st=quickState.get(current.id);if(!st||mode!==3)break;
+ if(a==='retryshort')quickState.delete(current.id);else st.value=st.options[i];
+ $('#fast-test').innerHTML=shortcutChoices(current);break}
  case 'profile':syncPanel();break;case 'sync':reconcile();break;
  case 'examples':popup(lessons[current.i].title,rows.filter(c=>c.i===current.i).map(card).join(''));break;case 'topics':popup('Choose a topic',topics());break;
- case 'topic':goto(rows.find(c=>c.i===i));break;
+ case 'topic':goto(rows.find(c=>c.i===i),mode===3&&page==='study'?3:0);break;
  case 'save':{
  const id=current.id,was=db.saved.includes(id);mark(id,!was);db.saved=was?db.saved.filter(k=>k!==id):[...db.saved,id];persist();header();lesson();toast(was?'Bookmark removed':'Saved for review');break}
  case 'saved':popup('Saved examples',db.saved.length?db.saved.map(id=>rows.find(c=>c.id===id)).filter(Boolean).map(card).join(''):'<p>Tap the bookmark beside an example to save it here.</p>');break;
- case 'open':goto(rows.find(c=>c.id===v));break;
+ case 'open':goto(rows.find(c=>c.id===v),mode===3&&page==='study'?3:0);break;
  case 'next':move(1);break;case 'advance':goto(rows[(rows.indexOf(current)+1)%rows.length]);break;
  case 'prev':move(-1);break;
  case 'tab':if(mode!==i||i===2)goto(current,i);break;

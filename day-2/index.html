@@ -80,6 +80,20 @@ a.btn{display:inline-flex;align-items:center;border-radius:10px;text-decoration:
 .rail,.paper{max-width:460px;display:block;width:100%;margin:8px auto;background:var(--bg);border-radius:12px;padding:6px}.rail{max-height:115px}.paper{max-width:370px}.checknote{display:block;color:var(--muted);margin-top:12px;font-size:.9rem}.minipicks{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.minipicks .btn{flex:1 1 130px;min-height:54px;padding:12px;font-size:1.06rem;line-height:1.5}.minipicks .btn.good{background:var(--greenbox);border-color:var(--green);opacity:1}.minipicks .btn.bad{background:var(--redbox);border-color:var(--red)}.microbuttons{gap:8px}.microbuttons .btn{min-height:46px}
 .blockpic{margin:10px auto;color:var(--muted);max-width:490px}.blockpic small,.caption{font-size:.94rem}.blockpic>div{display:flex;gap:3px;margin:5px auto}.blockpic i{height:24px;border-radius:3px;flex:1}.bases,.quarters{display:flex;justify-content:center;margin:15px auto 6px;gap:8px}.bases{font-size:1.65rem;gap:30px}.bases b{color:var(--warm);background:var(--highlight);padding:3px;border-radius:6px}.caption{text-align:center}.quarters span{font-size:1.2rem;background:var(--alt);color:var(--blue);text-align:center;padding:10px 6px;flex:1;border-radius:8px}.quarters small{display:block;font-size:.92rem}.quarters span.extra{background:var(--highlight);color:var(--accent)}
 @media(max-width:600px){.lessonmove>p:first-child,.working.long{font-size:1.06rem}.working{font-size:1.3rem}.microbuttons .btn{padding:4px 12px}.minipicks .btn{font-size:.99rem}.guide .progress{margin-bottom:8px}.guide .tip{margin-bottom:0}.guide .feedback{margin-bottom:0}.content .problem{margin-bottom:6px}}
+
+.tabs{justify-content:space-between;gap:12px}
+.tabs button{min-height:44px;gap:7px}
+.shortcut>.split{margin:10px 0 4px}.shortcut .label{color:var(--warm)}
+.shortcut h3{font-size:1.35rem;margin-bottom:10px}.shortcut>p{color:var(--fg);line-height:1.65}
+.worked{margin:18px 0;padding:17px 19px;background:var(--alt);border-radius:12px}
+.worked small{color:var(--muted);font-size:.92rem;display:block;font-weight:600}
+.worked .formula{margin:6px 0;color:var(--green);font-size:1.25rem}.worked .long{font-size:1.08rem}
+.worked small:first-child+.formula{color:var(--fg);padding-bottom:13px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fast-test{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.fast-test .formula{margin-top:6px}.fast-test .minipicks button{overflow-wrap:anywhere}.fast-test .feedback{margin-bottom:0}
+#quicksearch{display:block;width:100%;font:inherit;padding:13px 16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--fg);margin:0 0 12px}#quicklist .item{width:100%}
+@media(max-width:1040px){.tabs button svg{display:none}}
+@media(max-width:530px){.tabs{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;padding:6px 12px 10px}.tabs button{font-size:.9rem;border-radius:9px}.tabs button svg{display:inline;width:16px}.tabs .active:after{display:none}.tabs button.active{background:var(--highlight);color:var(--warm)}.worked{padding:13px}.shortcut h3{font-size:1.15rem}}
+@media(max-width:370px){.tabs button svg{display:none}.tabs button{font-size:.85rem}}
 </style>
 </head>
 <body>
@@ -98,4 +112,4 @@ a.btn{display:inline-flex;align-items:center;border-radius:10px;text-decoration:
 </main>
 <dialog id="modal" aria-label="Review tools"></dialog>
 <div id="toast" role="status"></div>
-<script src="lessons.js"></script><script src="methods.js"></script><script src="cloud.js"></script><script src="small-steps.js"></script><script src="app.js?v=guided1"></script></body></html>
+<script src="lessons.js"></script><script src="methods.js"></script><script src="cloud.js"></script><script src="small-steps.js"></script><script src="shortcuts.js"></script><script src="app.js?v=quick1"></script></body></html>
