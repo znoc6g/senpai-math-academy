@@ -46,7 +46,7 @@
 .ttFacts input{width:4em;padding:9px;text-align:center}#elapsed{font:600 22px monospace}
 @media(max-width:780px){.ttPick{grid-template-columns:repeat(4,1fr)}.ttStats,.ttFacts{grid-template-columns:repeat(2,1fr)}.ttFacts{gap:6px}.ttFacts label{font-size:18px;padding:8px 4px}.ttFacts input{width:3em;padding:9px 2px}}
 @media(max-width:370px){.ttFacts{grid-template-columns:1fr}.ttFacts label{justify-content:center;gap:15px}}
-</style><header><strong>Senpai Math Academy</strong><nav><button onclick="home()">Today</button> <button onclick="path()">Lessons</button> <button onclick="settings()">Study plan</button></nav></header><div id=warning role=alert></div><main id=main></main><footer>MAT 065 · Winterim 2026–27 · Independent practice only. Close this site before official Knowledge Checks. No connection to ALEKS. Progress stays in this browser.</footer><script>
+</style><header><strong>Senpai Math Academy</strong><nav><button onclick="home()">Today</button> <button onclick="location.href='./day-2/'">Day 2 review</button> <button onclick="path()">Lessons</button> <button onclick="settings()">Study plan</button></nav></header><div id=warning role=alert></div><main id=main></main><footer>MAT 065 · Winterim 2026–27 · Independent practice only. Close this site before official Knowledge Checks. No connection to ALEKS. Progress stays in this browser.</footer><script>
 
 const R=(a,b)=>{if(typeof level!=="undefined" && level==="beginner" && b-a>3)b=a+Math.ceil((b-a)/3);else if(typeof level!=="undefined" && level==="intermediate" && b-a>5)b=a+Math.ceil((b-a)*.7);return a+Math.floor(Math.random()*(b-a+1))};const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);const frac=(a,b)=>{let g=gcd(a,b);return b/g===1?String(a/g):`${a/g}/${b/g}`};const Q=(q,a,s,h)=>({q,a:String(a),s,h:h||s[0]});
 const topics=[
@@ -632,7 +632,7 @@ function statusText(msg){
 function syncView(){
 
  const user=account()
- show(`<h1>Private sync</h1><section class="panel tutor"><p role=status id=syncInfo>${esc(cloudMessage)}</p>
+ show(`<h1>Private sync</h1><p><a href="./day-2/">Return to Day 2 review</a></p><section class="panel tutor"><p role=status id=syncInfo>${esc(cloudMessage)}</p>
  <p>On this device · ${counts(db)}</p>
  ${user?`<p>${esc(user.email)}</p><button class=primary onclick="reconcile()">Sync now</button> <button onclick="disconnect()">Sign out</button> <button onclick="revokeSessions()">Sign out all sessions</button><p>Signing out keeps this device’s local study records.</p>`:
  `<p>Start on the PC with your existing records, then sign in with the same account on your iPhone. Signing in merges this browser’s records with your private Supabase account, including your answers, journal, tutor link and ALEKS entries.</p>
@@ -777,4 +777,4 @@ function initSync(){
  reconcile()
 }
 
-syncEnabled=typeof location!=="undefined"&&location.origin===new URL(hosted).origin;if(syncEnabled&&location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);home();receiveProgress();initSync();</script></html>
+syncEnabled=typeof location!=="undefined"&&location.origin===new URL(hosted).origin;if(syncEnabled&&location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);home();receiveProgress();initSync();if(syncEnabled&&location.hash==='#day2-sync')syncView();</script></html>
